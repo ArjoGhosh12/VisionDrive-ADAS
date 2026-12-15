@@ -1,0 +1,4 @@
+timestamp,track_id,class_name,risk,distance_m,closing_speed_mps,ttc_seconds
+0.834,2,car,COLLECTING DATA,47.159,,
+1.043,2,car,COLLECTING DATA,27.036,,
+1.46,6,car,COLLECTING DATA,60.423,,

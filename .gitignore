@@ -24,7 +24,6 @@ datasets/
 *.mov
 
 # Generated outputs
-outputs/
 experiments/
 runs/
 
