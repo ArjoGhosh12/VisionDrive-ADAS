@@ -20,7 +20,7 @@ VisionDrive is a driver-assistance prototype that watches a dashcam video (or li
 11. [Usage](#usage)
 12. [Configuration Reference](#configuration-reference)
 13. [Limitations](#limitations)
-14. [Roadmap](#roadmap)
+
 
 ---
 
@@ -70,8 +70,8 @@ Camera / Video
 | Tracker | ByteTrack (`bytetrack.yaml`) |
 | Epochs | `50` |
 | Batch size | `4` |
-| Training hardware | `< Google Colab T4 GPU>` |
-| Final weights | `runs/detect/experiments/kitti_yolo11n/weights/best.pt` |
+| Training hardware | ` Google Colab T4 GPU` |
+| Final weights | `experiments/kitti_yolo11n/weights/best.pt` |
 
 **Detected classes** (from the KITTI configuration): car, van, truck, pedestrian, person_sitting, cyclist, tram, misc. The risk analysis considers only road-user classes (see `RISK_CLASSES` in `realtime_adas.py`).
 
