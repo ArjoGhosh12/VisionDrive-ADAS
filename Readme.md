@@ -289,18 +289,8 @@ Press **Q** to quit. Outputs:
 - Risk updates depend on how often depth is computed.
 - Not validated against ground-truth distances or on-road tests.
 
-## Roadmap
-- [ ] Train longer on GPU and add data (e.g. BDD100K, IDD, own footage)
-- [ ] Calibrate and validate distance estimates against known distances
-- [ ] TTC from bounding-box scale change, fused with depth (Kalman filter)
-- [ ] Lane-aware danger corridor
-- [ ] Audio alerts and event clip recording
-- [ ] Export to ONNX/TensorRT and deploy on an edge device (e.g. Jetson)
-- [ ] Quantitative ADAS evaluation (distance error, false alarms per hour)
 
----
 
 ## Author
 **Arjo Ghosh**, M.Tech CSE, IIT Bhubaneswar
 GitHub: [ArjoGhosh12](https://github.com/ArjoGhosh12)
-`
