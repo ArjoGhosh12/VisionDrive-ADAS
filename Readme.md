@@ -2,7 +2,6 @@
 
 VisionDrive is a driver-assistance prototype that watches a dashcam video (or live camera), detects and tracks road users, estimates their distance and motion, and flags collision risk using **Time-To-Collision (TTC)**.
 
-> **Disclaimer:** VisionDrive is a research and educational prototype. It is **not** a certified safety system and must not be relied on for real driving decisions.
 
 ---
 
