@@ -1,0 +1,32 @@
+# Python / cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+
+# Secrets
+.env
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Datasets and videos (large)
+datasets/
+*.mp4
+*.avi
+*.mov
+
+# Generated outputs
+outputs/
+experiments/
+runs/
+
+# Weights: ignored by default, then best.pt is added by force (see below)
+*.pt
