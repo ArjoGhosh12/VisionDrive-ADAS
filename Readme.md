@@ -68,8 +68,8 @@ Camera / Video
 | Training image size | 640 |
 | Inference image size (real-time) | 416 |
 | Tracker | ByteTrack (`bytetrack.yaml`) |
-| Epochs | `<50>` |
-| Batch size | `<FILL IN>` |
+| Epochs | `50` |
+| Batch size | `4` |
 | Training hardware | `< Google Colab T4 GPU>` |
 | Final weights | `runs/detect/experiments/kitti_yolo11n/weights/best.pt` |
 
@@ -141,7 +141,7 @@ Camera / Video
 
 | PR curve | Confusion matrix |
 |---|---|
-| ![PR curve](./runs/detect/experiments/kitti_evaluation-3/BoxPR_curve.png) | ![Confusion matrix](./runs/detect/experiments/kitti_evaluation-3/confusion_matrix.png) |
+| ![PR curve](./experiments/kitti_evaluation-3/BoxPR_curve.png) | ![Confusion matrix](./experiments/kitti_evaluation-3/confusion_matrix.png) |
 
 
 
@@ -153,11 +153,11 @@ Produced by `test_kitti_images.py` (predictions on `datasets/kitti/images/val`, 
 
 | Example 1 | Example 2 |
 |---|---|
-| ![KITTI prediction 1](./runs/detect/outputs/kitti_predictions-2/000012.jpg) | ![KITTI prediction 2](./runs/detect/outputs/kitti_predictions-2/000001.jpg) |
+| ![KITTI prediction 1](./000012.jpg) | ![KITTI prediction 2](./000001.jpg) |
 
 | Example 3 | Example 4 |
 |---|---|
-| ![KITTI prediction 3](./runs/detect/outputs/kitti_predictions-2/000042.jpg) | ![KITTI prediction 4](./runs/detect/outputs/kitti_predictions-2/000098.jpg) |
+| ![KITTI prediction 3](./000042.jpg) | ![KITTI prediction 4](./000098.jpg) |
 
 **Observations:** `Cars detected reliably, distant pedestrians sometimes missed`
 
