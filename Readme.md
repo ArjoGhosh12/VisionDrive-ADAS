@@ -1,7 +1,6 @@
 # VisionDrive: Real-Time ADAS Collision Risk from Dashcam Video
 
-VisionDrive is a driver-assistance prototype that watches a dashcam video (or live camera), detects and tracks road users, estimates their distance and motion, and flags collision risk using **Time-To-Collision (TTC)**.
-
+VisionDrive is a driver-assistance prototype that watches a dashcam video (or live camera), detects and tracks road users, estimates their distance and motion, and flags collision risk using **Time-To-Collision (TTC)**. It also detects lane boundaries and warns when the vehicle drifts out of its lane.
 
 ---
 
@@ -14,12 +13,12 @@ VisionDrive is a driver-assistance prototype that watches a dashcam video (or li
 6. [Results](#results)
 7. [KITTI Image Test Output](#kitti-image-test-output)
 8. [Collision Risk Logic](#collision-risk-logic)
-9. [Project Structure](#project-structure)
-10. [Installation](#installation)
-11. [Usage](#usage)
-12. [Configuration Reference](#configuration-reference)
-13. [Limitations](#limitations)
-
+9. [Lane Detection and Departure Warning](#lane-detection-and-departure-warning)
+10. [Project Structure](#project-structure)
+11. [Installation](#installation)
+12. [Usage](#usage)
+13. [Configuration Reference](#configuration-reference)
+14. [Limitations](#limitations)
 
 ---
 
@@ -29,6 +28,8 @@ VisionDrive is a driver-assistance prototype that watches a dashcam video (or li
 - Image-plane **motion estimation** per tracked object
 - **Monocular depth estimation** to estimate distance to each object
 - **Collision risk estimation** (SAFE / CAUTION / DANGER) from distance, closing speed and TTC
+- **Lane detection** with lane curvature and lateral offset estimation
+- **Lane departure warning** for drifting and departure to the left or right
 - On-screen **ADAS dashboard** with overall status and per-object risk
 - Saves an **annotated output video** and a **CSV risk log**
 
@@ -54,6 +55,14 @@ Camera / Video
  Risk level + dashboard + annotated video + CSV log
 ```
 
+Lane pipeline (runs on every frame, alongside the object pipeline):
+
+```
+Frame --> Grayscale + blur --> Canny edges --> Region of interest
+      --> Polynomial fit (left, right) --> Curvature + lateral offset
+      --> Lane departure warning --> Dashboard + annotated video
+```
+
 ---
 
 ## Model Description
@@ -67,7 +76,7 @@ Camera / Video
 | Training image size | 640 |
 | Inference image size (real-time) | 416 |
 | Tracker | ByteTrack (`bytetrack.yaml`) |
-| Epochs | `50` |
+| Epochs | `<50>` |
 | Batch size | `4` |
 | Training hardware | ` Google Colab T4 GPU` |
 | Final weights | `experiments/kitti_yolo11n/weights/best.pt` |
@@ -189,6 +198,37 @@ The overall dashboard shows **FORWARD COLLISION WARNING!** if any object is in D
 
 ---
 
+## Lane Detection and Departure Warning
+
+Lane detection (`src/lane_detection.py`) uses classical computer vision, so it needs **no training**:
+
+1. Convert to grayscale, apply a Gaussian blur and detect edges with Canny (50, 150).
+2. Keep only the edges inside a trapezoidal road region.
+3. Split the edge pixels into left and right halves and fit a second-order polynomial to each.
+4. Smooth each fit over the last 5 detections.
+5. Estimate curvature (in pixels) and the vehicle's lateral offset from the lane centre.
+
+The offset is normalised by lane width. A positive value means the vehicle is right of the lane centre, assuming the camera is mounted centrally. Lane widths outside 20% to 85% of the frame width are rejected. A road with an average curvature radius above 3000 px is classed as nearly straight.
+
+`LaneDepartureWarning` (`src/lane_departure.py`) uses these defaults:
+
+| Parameter | Value | Meaning |
+|---|---|---|
+| `warning_threshold` | 0.36 | Normalised offset at which the vehicle is near a boundary |
+| `departure_threshold` | 0.48 | Normalised offset that counts as lane departure |
+| `drift_threshold` | 0.025 /s | Outward rate of change that counts as drifting |
+| `history_size` | 5 | Offsets used to estimate the drift rate |
+
+| Lane status | Meaning |
+|---|---|
+| CENTRED | Offset is below the warning threshold |
+| NEAR LEFT / RIGHT BOUNDARY | Close to a boundary but not drifting further |
+| DRIFTING LEFT / RIGHT | Close to a boundary and still moving outward |
+| LEFT / RIGHT LANE DEPARTURE | Offset is at or beyond the departure threshold |
+| LANE DATA UNAVAILABLE | No valid lane estimate for the frame |
+
+---
+
 ## Project Structure
 
 ```
@@ -197,7 +237,9 @@ VisionDrive/
 │   ├── detection / tracking modules
 │   ├── motion_estimation.py     # ObjectMotionEstimator
 │   ├── depth_estimation.py      # DepthEstimator
-│   └── collision_warning.py     # CollisionRiskEstimator
+│   ├── collision_warning.py     # CollisionRiskEstimator
+│   ├── lane_detection.py        # LaneDetector
+│   └── lane_departure.py        # LaneDepartureWarning
 ├── models/yolo11n.pt            # pretrained starting weights
 ├── datasets/                    # KITTI data and dashcam videos
 ├── runs/detect/experiments/kitti_yolo11n/weights/best.pt
@@ -208,7 +250,8 @@ VisionDrive/
 ├── evaluate_kitti.py            # compute mAP, precision, recall
 ├── test_kitti_images.py         # run inference on KITTI val images
 ├── realtime_dashcam.py          # detection + tracking only
-├── realtime_adas.py             # full ADAS pipeline with risk estimation
+├── realtime_adas.py             # full ADAS pipeline with risk and lane warnings
+├── test_lane_detection.py       # lane detection and departure warning only
 └── requirements.txt
 ```
 
@@ -258,13 +301,18 @@ Results are saved in `outputs/kitti_predictions/`.
 python realtime_dashcam.py
 ```
 
-**6. Full ADAS pipeline**
+**6. Lane detection only**
+```bash
+python test_lane_detection.py
+```
+
+**7. Full ADAS pipeline**
 ```bash
 python realtime_adas.py
 ```
 Press **Q** to quit. Outputs:
 - `outputs/visiondrive_realtime_adas.mp4`: annotated video
-- `outputs/realtime_risk_log.csv`: columns `timestamp, track_id, class_name, risk, distance_m, closing_speed_mps, ttc_seconds`
+- `outputs/realtime_risk_log.csv`: columns `timestamp, track_id, class_name, risk, distance_m, closing_speed_mps, ttc_seconds` (lane status is shown on screen but not logged)
 
 ---
 
@@ -283,13 +331,15 @@ Press **Q** to quit. Outputs:
 
 ## Limitations
 - Distance is estimated from **monocular depth**, which may not be metrically accurate without calibration.
-- The danger corridor is a fixed region of the image and does not follow lane curvature.
+- The danger corridor is a fixed region of the image and does not follow the detected lane.
+- Lane detection relies on edges, so shadows, vehicles, faded markings, night or rain can cause wrong or missing lanes.
+- The lane region of interest is fixed and may need tuning for a different camera position.
+- Lane detection and departure warnings have not been quantitatively evaluated.
 - KITTI is small and mostly European daytime driving; performance on other roads, at night, or in rain is not guaranteed.
 - Risk updates depend on how often depth is computed.
 - Not validated against ground-truth distances or on-road tests.
 
-
-
 ## Author
 **Arjo Ghosh**, M.Tech CSE, IIT Bhubaneswar
 GitHub: [ArjoGhosh12](https://github.com/ArjoGhosh12)
+`
